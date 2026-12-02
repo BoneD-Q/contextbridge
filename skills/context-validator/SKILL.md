@@ -1,7 +1,7 @@
 ---
 name: context-validator
 description: >
-  只读校验 CBHF 0.1.0 交接包的包结构、Schema 形态、引用完整性与语义审查提示。用于在导入或分发前检查 ContextBridge 包，或用户要求运行 context-validator。不得捏造验证通过，不得改写包内知识。
+  只读校验 CBHF 0.1.0 交接包的包结构、Schema 形态、引用完整性与语义审查提示。用于在导入或分发前检查 ContextBridge 包，或用户要求运行 context-validator。不得捏造验证通过，不得改写包内知识。默认先跑 validate_package.py，再按需打开长 references。
 license: Apache-2.0
 compatibility: >
   Requires local filesystem read of CBHF packages. Optional Python 3 plus
@@ -9,7 +9,7 @@ compatibility: >
   does not write validation/).
 metadata:
   author: contextbridge
-  version: "0.1.0"
+  version: "0.1.1"
   protocol: CBHF
   protocol_version: "0.1.0"
 ---
@@ -23,11 +23,17 @@ metadata:
 设计权威：[`docs/context-validator-design.zh-CN.md`](../../docs/context-validator-design.zh-CN.md)。
 协议 / Schema：`skills/context-exporter/references/cbhf-format.md` 与 `spec/cbhf/v0.1.0/*.schema.json`。
 
-校验前请阅读：
+## 默认：快速路径（先读这个）
 
-1. [references/validation-rules.md](references/validation-rules.md) — L1/L2/L3 检查目录
-2. [references/report-format.md](references/report-format.md) — 会话报告形态
-3. [references/semantic-review-boundary.md](references/semantic-review-boundary.md) — L4：永不自动语义 PASS
+1. [references/fast-path.md](references/fast-path.md) — **先跑脚本**、诚实汇报、反卡顿
+
+**按需再打开**（解释 FAIL / 手写回退 / L4 边界时）：
+
+2. [references/validation-rules.md](references/validation-rules.md)
+3. [references/report-format.md](references/report-format.md)
+4. [references/semantic-review-boundary.md](references/semantic-review-boundary.md)
+
+**禁止**为“预习协议”而在跑脚本前通读全部 references。
 
 ## 何时使用
 
@@ -90,10 +96,10 @@ metadata:
 ### 0. 计划（只读）
 
 - 解析包根。
-- 打开上文所列 references。
+- 打开 [fast-path.md](references/fast-path.md)；长 references **按需**。
 - 声明 Phase 3B-C2 边界：L1+L2+L3-A+B1–B4+I14+I20 自动化；L4 未实现。
 
-### 1. 运行确定性辅助（优先）
+### 1. 运行确定性辅助（优先 — 默认第一步）
 
 在仓库根（或任意 cwd）调用：
 

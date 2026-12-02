@@ -46,7 +46,7 @@ def link_exists_to(link: Path, target: Path) -> bool:
         return False
 
 
-def remove_link(link: Path) -> None:
+def remove_link(link: Path, *, force: bool = False) -> None:
     if link.is_symlink() or link.is_file():
         link.unlink()
         return
@@ -54,20 +54,33 @@ def remove_link(link: Path) -> None:
         # Windows junction often reports as directory, not symlink.
         try:
             link.rmdir()
+            return
         except OSError:
-            # Non-empty real directory — refuse to delete user content.
+            pass
+        if not force:
             raise RuntimeError(
-                f"refusing to remove non-empty directory (not a link): {link}"
-            ) from None
+                f"refusing to remove non-empty directory (not a link): {link} "
+                f"(re-run with --force to rename aside and replace with a link)"
+            )
+        # --force: rename real skill-shaped dirs aside; never shutil.rmtree user trees.
+        from datetime import datetime, timezone
+
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup = link.with_name(f"{link.name}.bak-{stamp}")
+        if backup.exists():
+            raise RuntimeError(f"backup path already exists: {backup}")
+        link.rename(backup)
+        print(f"moved    {link} -> {backup}")
+        return
 
 
-def create_dir_link(link: Path, target: Path) -> str:
+def create_dir_link(link: Path, target: Path, *, force: bool = False) -> str:
     """Create link at ``link`` pointing to ``target``. Returns method used."""
     link.parent.mkdir(parents=True, exist_ok=True)
     if link_exists_to(link, target):
         return "ok"
     if link.exists() or link.is_symlink():
-        remove_link(link)
+        remove_link(link, force=force)
 
     # Prefer relative target for portability when using symlink.
     try:
@@ -98,6 +111,7 @@ def install(
     *,
     dest_root: Path,
     dry_run: bool,
+    force: bool,
 ) -> int:
     """Link canonical skills into ``dest_root / <discovery> / <name>``."""
     canonical = repo_root()
@@ -115,7 +129,7 @@ def install(
                 print(f"DRY-RUN would link {link} -> {src}")
                 continue
             try:
-                method = create_dir_link(link, src)
+                method = create_dir_link(link, src, force=force)
                 rel_disc = disc.as_posix()
                 print(f"{method:10} {dest_root.as_posix()}/{rel_disc}/{name} -> {src}")
             except OSError as exc:
@@ -148,10 +162,20 @@ def main() -> int:
             "(default: this ContextBridge repo). Canonical skill bodies stay here."
         ),
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "If a discovery path is a non-empty real directory, rename it to "
+            "<name>.bak-<utc> and replace with a link (never deletes)."
+        ),
+    )
     args = parser.parse_args()
     discovery = [Path(".agents") / "skills"] if args.agents_only else list(DISCOVERY_ROOTS)
     dest = args.dest.resolve() if args.dest is not None else repo_root()
-    errors = install(discovery, dest_root=dest, dry_run=args.dry_run)
+    errors = install(
+        discovery, dest_root=dest, dry_run=args.dry_run, force=args.force
+    )
     if errors:
         print(f"Finished with {errors} error(s).", file=sys.stderr)
         return 1

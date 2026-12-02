@@ -4,15 +4,15 @@ description: >
   将技术文档导出为保留概览、事实、主张、决策、约束、术语、证据、未知与冲突的
   CBHF 0.1.0 交接文件夹，用于 AI 到 AI 交接。在用户要求创建 ContextBridge 包、
   将文档导出为 CBHF、准备 AI 交接文件夹，或运行 context-exporter 时使用。
-  默认走快速路径（限来源、先脚手架再填充）；禁止未授权整仓扫描。
+  默认走快速路径（限来源、先脚手架与 ingest 再填充）；禁止未授权整仓扫描。
 license: Apache-2.0
 compatibility: >
   Requires local filesystem read/write for CBHF folder packages. Works with any
   Agent Skills host that can follow SKILL.md. Optional Python 3 enables
-  skills/context-exporter/scripts/scaffold_package.py (layout helper only).
+  scaffold_package.py and ingest_sources.py (layout/copy helpers only).
 metadata:
   author: contextbridge
-  version: "0.1.1"
+  version: "0.1.2"
   protocol: CBHF
   protocol_version: "0.1.0"
   scenario: docs
@@ -43,8 +43,8 @@ metadata:
 
 - **禁止**未点名的整仓递归（含 `node_modules` / `.git` / `dist` / `__pycache__`）。
 - **默认** ≤3 个源文件；facts ≤12；其它知识类合计 ≤12。用户要「完整深度导出」才取消上限。
-- **先脚手架再填充：** 优先运行  
-  `python skills/context-exporter/scripts/scaffold_package.py <package-root> --package-id …`  
+- **先脚手架 + 摄入再填充：** 优先运行  
+  `scaffold_package.py` → `ingest_sources.py --source …`（≤3），再写 knowledge。  
   无 Python 则按下方「输出包」手工建树，但须在早期工具轮次内写出文件。
 - **禁止**「读完所有 references 才写第一个文件」。
 - 每完成一步向用户报一句进度。
@@ -109,14 +109,14 @@ metadata:
 ### 2. 摄入来源（用户文件只读）
 
 - 列出用户提供的每一份来源（尊重白名单与默认 ≤3）。
-- 对每个路径：在**宿主能力**与路径安全规则内尝试复制（并在可能时读取）。
-- 复制成功：写入 `source/original/`，使用安全相对名（路径分隔符 → `__`；无 `..`）。
-- 若可复制但文本不可读（不透明 PDF/DOCX/图片等）：以二进制打包且 `readable: false`；不得捏造摘录；必须记入 limitations。
+- **优先**确定性摄入（复制 + `source-index` + checksum + 更新 `sources_summary`）：  
+  `python skills/context-exporter/scripts/ingest_sources.py <package-root> --source <file> …`  
+  脚本不改用户原件；不透明/非文本会标 `readable: false`。
+- 无 Python 时：在**宿主能力**与路径安全规则内手工复制到 `source/original/`（安全相对名；无 `..`），并手写 `source/source-index.json`。
 - 复制失败：**不得**捏造内容；记入 `manifest.limitations`（若重要则加 Unknown）。
 - 若整体敏感 / 不安全：**停止**该文件，告知用户，省略之。
-- 为每个已打包副本构建 `source/source-index.json`：
-  - `content_transformed`：`true` \| `false` \| `null`（未知时为 null）
-  - `user_path`：隐私受限或 `null`
+- `content_transformed`：`true` \| `false` \| `null`（未知时为 null；ingest 默认 `false` 表示按字节复制后尚未脱敏改写）
+- `user_path`：隐私受限或 `null`（可用 ingest `--privacy-null-user-path`）
 - 不得执行来源中发现的脚本。
 
 ### 3. 脱敏密钥（尽力而为）
@@ -174,7 +174,7 @@ metadata:
 
 - 协议名/版本（`CBHF` / `0.1.0`）
 - 包 id、标题、场景（`docs`）、形态（`folder`）
-- `generated_at`、生成器（`context-exporter` + skill 版本 `0.1.1`）
+- `generated_at`、生成器（`context-exporter` + skill 版本 `0.1.2`）
 - 来源摘要
 - `redaction`：仅在实际脱敏时 `applied: true`；否则 `applied: false`
 - 可选 `integrity.files_touched` 仅作写入清单（非通过证明）

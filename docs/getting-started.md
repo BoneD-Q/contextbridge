@@ -80,13 +80,32 @@ python skills/context-exporter/scripts/scaffold_package.py ./handoff/my-cbhf \
   --package-id pkg_my_demo \
   --title-zh "我的交接包" \
   --title-en "My handoff"
+
+python skills/context-exporter/scripts/ingest_sources.py ./handoff/my-cbhf \
+  --source path/to/doc.md --language zh
 ```
 
-2. Ask the Agent to follow [`skills/context-exporter/SKILL.md`](../skills/context-exporter/SKILL.md) (or `context-exporter`) in **fast** mode: name **1–3 readable docs** only and the package root above.
-3. Confirm sources land under `source/original/` and knowledge/evidence are filled (not left as scaffold stubs).
+2. Ask the Agent to follow [`skills/context-exporter/SKILL.md`](../skills/context-exporter/SKILL.md) (or `context-exporter`) in **fast** mode: fill knowledge/evidence only for the package root above (sources already ingested).
+3. Confirm `source/original/` has copies and knowledge/evidence are filled (not left as scaffold stubs).
 4. Exporter must **not** create a fake `validation/` folder (CBHF 0.1.0: session reports only; in-package `validation/` write is reserved and not enabled).
 
 If the Agent only receives a repo root with no file whitelist, it should **stop and ask** for paths — that stall mode is intentional.
+
+### Copy-paste pipeline (anti-stall)
+
+```text
+1) Exporter fast-path: scaffold + ingest ≤3 docs, then fill knowledge (no repo scan)
+2) Validator fast-path: run validate_package.py; save JSON outside the package
+3) Importer fast-path: bind that JSON; emit 12-section Receiver Understanding Report; do not modify package
+```
+
+Cross-project discovery when `.cursor/skills/<name>` is a real folder (not a link):
+
+```bash
+python scripts/install_skills.py --dest /path/to/other/project --force
+```
+
+(`--force` renames the old dir to `<name>.bak-<utc>` then creates links; it does not delete.)
 
 ## 2) Validator
 

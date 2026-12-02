@@ -34,14 +34,17 @@ REQUIRED_REFS = {
         "references/claim-rules.md",
         "references/evidence-rules.md",
         "scripts/scaffold_package.py",
+        "scripts/ingest_sources.py",
     ),
     "context-validator": (
+        "references/fast-path.md",
         "references/validation-rules.md",
         "references/report-format.md",
         "references/semantic-review-boundary.md",
         "scripts/validate_package.py",
     ),
     "context-importer": (
+        "references/fast-path.md",
         "references/import-rules.md",
         "references/trust-boundaries.md",
         "references/understanding-report.md",

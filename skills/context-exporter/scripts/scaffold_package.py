@@ -204,8 +204,8 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print(f"scaffolded {args.package_root.resolve()}")
-    print("next: copy sources into source/original/, fill knowledge/evidence, update manifest")
-    print("then: python skills/context-validator/scripts/validate_package.py <package-root>")
+    print("next: python skills/context-exporter/scripts/ingest_sources.py <package-root> --source <file> …")
+    print("then: Agent fills knowledge/evidence; validate_package.py <package-root>")
     return 0
 
 

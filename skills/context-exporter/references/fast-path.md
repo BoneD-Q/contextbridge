@@ -33,24 +33,28 @@
 
 ## 3. 推荐命令顺序
 
-在 **ContextBridge 仓库根**（或能解析到该脚本的路径）执行脚手架，再由 Agent 填内容：
+在 **ContextBridge 仓库**（或能解析到脚本的绝对路径）执行：
 
 ```bash
 python skills/context-exporter/scripts/scaffold_package.py <package-root> \
   --package-id pkg_example \
   --title-zh "示例交接包" \
   --title-en "Example handoff"
+
+python skills/context-exporter/scripts/ingest_sources.py <package-root> \
+  --source path/to/doc1.md \
+  --source path/to/doc2.md \
+  --language zh
 ```
 
-然后：
+然后由 Agent：
 
-1. 仅复制用户点名的源文件 → `source/original/`（安全相对名）
-2. 更新 `source/source-index.json`（含诚实的 `readable` / `content_transformed` / checksum）
-3. 填 `knowledge/*`、`evidence/*`、`uncertainty/*`、`handoff/*`
-4. 更新 `manifest.yaml`（`sources_summary`、`limitations`、`redaction`、`files_touched`）
-5. 建议用户跑：`python skills/context-validator/scripts/validate_package.py <package-root>`
+1. 填 `knowledge/*`、`evidence/*`、`uncertainty/*`、`handoff/*`（遵守上限）
+2. 更新 `manifest.yaml` 的 `limitations` / `redaction` / `files_touched`（ingest 已尽量更新 `sources_summary`）
+3. 跑：`python skills/context-validator/scripts/validate_package.py <package-root>`（报告存包外）
 
-无 Python 时：按 `SKILL.md`「输出包」手工创建同一树；字段形态仍须兼容 0.1.0 Schema。
+**禁止**在已有 `ingest_sources.py` 时再手搓复制+checksum（除非宿主无 Python）。  
+无 Python 时：按 `SKILL.md`「输出包」手工建树并复制；字段形态仍须兼容 0.1.0 Schema。
 
 ---
 
